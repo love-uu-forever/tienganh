@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Học Thuộc Lòng VSTEP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col items-center p-4">
+  <div class="w-full max-w-2xl">
+    <h1 class="text-3xl font-bold text-center mb-6">Học Thuộc Lòng VSTEP</h1>
+    
+    <!-- Progress Displays -->
+    <div class="text-center mb-6 flex justify-center gap-8">
+      <div class="relative inline-block">
+        <svg class="w-24 h-24">
+          <circle class="text-gray-300" stroke-width="10" stroke="currentColor" fill="transparent" r="40" cx="50%" cy="50%"/>
+          <circle id="progress-circle" stroke-width="10" stroke="currentColor" fill="transparent" r="40" cx="50%" cy="50%" class="text-blue-500" stroke-dasharray="251.2" stroke-dashoffset="0"/>
+        </svg>
+        <span id="memory-score" class="absolute inset-0 flex items-center justify-center text-lg font-semibold">0%</span>
+        <p class="text-sm mt-2">Memory Score</p>
+      </div>
+      <div class="relative inline-block">
+        <svg class="w-24 h-24">
+          <circle class="text-gray-300" stroke-width="10" stroke="currentColor" fill="transparent" r="40" cx="50%" cy="50%"/>
+          <circle id="mastery-circle" stroke-width="10" stroke="currentColor" fill="transparent" r="40" cx="50%" cy="50%" class="text-green-500" stroke-dasharray="251.2" stroke-dashoffset="0"/>
+        </svg>
+        <span id="mastery-progress" class="absolute inset-0 flex items-center justify-center text-lg font-semibold">0%</span>
+        <p class="text-sm mt-2">Độ thành thạo</p>
+      </div>
+    </div>
+
+    <!-- Input Template -->
+    <div class="mb-6">
+      <label for="template-input" class="block text-lg font-medium mb-2">Nhập mẫu văn bản tiếng Anh:</label>
+      <textarea id="template-input" class="w-full p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" rows="4" placeholder="Dán văn bản tiếng Anh vào đây..."></textarea>
+      <label for="hint-input" class="block text-lg font-medium mt-4 mb-2">Gợi ý tiếng Việt (tùy chọn, mỗi câu trên một dòng):</label>
+      <textarea id="hint-input" class="w-full p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" rows="4" placeholder="Nhập gợi ý tiếng Việt tương ứng..."></textarea>
+      <button id="load-template" class="mt-4 px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">Tải văn bản</button>
+    </div>
+
+    <!-- Learning Mode -->
+    <div id="learning-section" class="hidden">
+      <div class="flex justify-between mb-4">
+        <select id="mode-select" class="p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100">
+          <option value="hide-words">Che từ</option>
+          <option value="translate">Dịch Việt → Anh</option>
+          <option value="full-test">Kiểm tra toàn đoạn</option>
+          <option value="dictation">Nghe và gõ</option>
+          <option value="mix">Mix (Ngẫu nhiên)</option>
+        </select>
+        <div>
+          <button id="prev-sentence" class="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600">Trước</button>
+          <button id="next-sentence" class="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600">Tiếp</button>
+        </div>
+      </div>
+
+      <!-- Hide Words Mode -->
+      <div id="hide-words-mode" class="hidden">
+        <label for="hide-count" class="block text-lg font-medium mb-2">Số từ bị che:</label>
+        <input type="number" id="hide-count" class="p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 mb-4" min="1" value="1">
+        <p id="current-sentence" class="text-lg font-medium mb-4"></p>
+        <input id="answer-input" class="w-full p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 mb-4" placeholder="Gõ câu trả lời...">
+        <button id="check-answer" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">Kiểm tra</button>
+      </div>
+
+      <!-- Translate Mode -->
+      <div id="translate-mode" class="hidden">
+        <p id="vietnamese-hint" class="text-lg font-medium mb-4"></p>
+        <input id="translate-input" class="w-full p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 mb-4" placeholder="Gõ câu tiếng Anh...">
+        <button id="check-translate" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">Kiểm tra</button>
+      </div>
+
+      <!-- Full Test Mode -->
+      <div id="full-test-mode" class="hidden">
+        <textarea id="full-test-input" class="w-full p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 mb-4" rows="6" placeholder="Viết lại toàn bộ đoạn văn..."></textarea>
+        <button id="check-full-test" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">Kiểm tra</button>
+      </div>
+
+      <!-- Dictation Mode -->
+      <div id="dictation-mode" class="hidden">
+        <label for="speech-rate" class="block text-lg font-medium mb-2">Tốc độ phát âm:</label>
+        <input type="range" id="speech-rate" class="w-full mb-2" min="0.5" max="2" step="0.1" value="1">
+        <span id="speech-rate-value" class="text-sm mb-4">1.0x</span>
+        <label for="voice-select" class="block text-lg font-medium mb-2">Giọng đọc:</label>
+        <select id="voice-select" class="p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 mb-4"></select>
+        <button id="play-audio" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 mb-4">Phát âm thanh</button>
+        <input id="dictation-input" class="w-full p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 mb-4" placeholder="Gõ câu bạn nghe được...">
+        <button id="check-dictation" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">Kiểm tra</button>
+      </div>
+
+      <!-- Mix Mode -->
+      <div id="mix-mode" class="hidden">
+        <p id="mix-mode-label" class="text-lg font-medium mb-4"></p>
+        <div id="mix-hide-words" class="hidden">
+          <label for="mix-hide-count" class="block text-lg font-medium mb-2">Số từ bị che:</label>
+          <input type="number" id="mix-hide-count" class="p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 mb-4" min="1" value="1">
+          <p id="mix-current-sentence" class="text-lg font-medium mb-4"></p>
+          <input id="mix-answer-input" class="w-full p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 mb-4" placeholder="Gõ câu trả lời...">
+          <button id="mix-check-answer" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">Kiểm tra</button>
+        </div>
+        <div id="mix-translate" class="hidden">
+          <p id="mix-vietnamese-hint" class="text-lg font-medium mb-4"></p>
+          <input id="mix-translate-input" class="w-full p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 mb-4" placeholder="Gõ câu tiếng Anh...">
+          <button id="mix-check-translate" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">Kiểm tra</button>
+        </div>
+        <div id="mix-dictation" class="hidden">
+          <label for="mix-speech-rate" class="block text-lg font-medium mb-2">Tốc độ phát âm:</label>
+          <input type="range" id="mix-speech-rate" class="w-full mb-2" min="0.5" max="2" step="0.1" value="1">
+          <span id="mix-speech-rate-value" class="text-sm mb-4">1.0x</span>
+          <label for="mix-voice-select" class="block text-lg font-medium mb-2">Giọng đọc:</label>
+          <select id="mix-voice-select" class="p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 mb-4"></select>
+          <button id="mix-play-audio" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 mb-4">Phát âm thanh</button>
+          <input id="mix-dictation-input" class="w-full p-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 mb-4" placeholder="Gõ câu bạn nghe được...">
+          <button id="mix-check-dictation" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">Kiểm tra</button>
+        </div>
+      </div>
+
+      <!-- Result Display -->
+      <p id="result" class="mt-4 text-lg"></p>
+      <p id="translation" class="mt-2 text-md text-gray-600 dark:text-gray-400"></p>
+    </div>
+
+    <!-- Backup/Restore -->
+    <div class="mt-6">
+      <button id="export-data" class="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600">Xuất JSON</button>
+      <input type="file" id="import-data" accept=".json" class="hidden">
+      <button id="import-button" class="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600">Nhập JSON</button>
+    </div>
+
+    <!-- Credit -->
+    <footer class="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
+      by Võ Công Nhật 20222627
+    </footer>
+
+    <!-- Dark Mode Toggle -->
+    <button id="dark-mode-toggle" class="fixed top-4 right-4 px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600">Chuyển Dark Mode</button>
+  </div>
+
+  <script>
+    let sentences = [];
+    let vietnameseHints = [];
+    let currentSentenceIndex = 0;
+    let memoryScore = 0;
+    let masteryProgress = 0;
+    let correctAttempts = 0;
+    let totalAttempts = 0;
+    let currentMixMode = '';
+
+    // Levenshtein Distance for text similarity
+    function levenshteinDistance(a, b) {
+      const matrix = Array(b.length + 1).fill(null).map(() => Array(a.length + 1).fill(null));
+      for (let i = 0; i <= a.length; i++) matrix[0][i] = i;
+      for (let j = 0; j <= b.length; j++) matrix[j][0] = j;
+      for (let j = 1; j <= b.length; j++) {
+        for (let i = 1; i <= a.length; i++) {
+          const indicator = a[i - 1] === b[j - 1] ? 0 : 1;
+          matrix[j][i] = Math.min(
+            matrix[j][i - 1] + 1,
+            matrix[j - 1][i] + 1,
+            matrix[j - 1][i - 1] + indicator
+          );
+        }
+      }
+      return matrix[b.length][a.length];
+    }
+
+    // Update memory score display
+    function updateMemoryScore(score) {
+      memoryScore = score;
+      document.getElementById('memory-score').textContent = `${score}%`;
+      const circle = document.getElementById('progress-circle');
+      const offset = 251.2 * (1 - score / 100);
+      circle.style.strokeDashoffset = offset;
+      localStorage.setItem('memoryScore', score);
+    }
+
+    // Update mastery progress
+    function updateMasteryProgress(score) {
+      totalAttempts++;
+      if (score === 100) correctAttempts++;
+      const mastery = totalAttempts > 0 ? Math.round((correctAttempts / totalAttempts) * 100) : 0;
+      masteryProgress = mastery;
+      document.getElementById('mastery-progress').textContent = `${mastery}%`;
+      const circle = document.getElementById('mastery-circle');
+      const offset = 251.2 * (1 - mastery / 100);
+      circle.style.strokeDashoffset = offset;
+      localStorage.setItem('masteryProgress', masteryProgress);
+      localStorage.setItem('correctAttempts', correctAttempts);
+      localStorage.setItem('totalAttempts', totalAttempts);
+    }
+
+    // Hide words based on user-selected count
+    function hideWords(sentence, hideCount) {
+      const words = sentence.split(' ');
+      const count = Math.min(parseInt(hideCount), words.length);
+      const indices = Array.from({ length: words.length }, (_, i) => i);
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
+      }
+      for (let i = 0; i < count; i++) {
+        words[indices[i]] = '___';
+      }
+      return words.join(' ');
+    }
+
+    // Load voices for dictation and mix mode
+    function loadVoices() {
+      const voiceSelect = document.getElementById('voice-select');
+      const mixVoiceSelect = document.getElementById('mix-voice-select');
+      voiceSelect.innerHTML = '';
+      mixVoiceSelect.innerHTML = '';
+      const voices = speechSynthesis.getVoices();
+      voices.forEach((voice, index) => {
+        const option = document.createElement('option');
+        option.value = index;
+        option.textContent = `${voice.name} (${voice.lang})`;
+        voiceSelect.appendChild(option);
+        mixVoiceSelect.appendChild(option.cloneNode(true));
+      });
+    }
+    speechSynthesis.onvoiceschanged = loadVoices;
+    loadVoices();
+
+    // Load template with improved sentence splitting
+    document.getElementById('load-template').addEventListener('click', () => {
+      const template = document.getElementById('template-input').value.trim();
+      const hints = document.getElementById('hint-input').value.trim().split('\n');
+      sentences = template.split(/([.!?])(?=\s|$)/).filter(s => s.trim()).map(s => s.trim() + (s.match(/[.!?]$/) ? '' : ''));
+      vietnameseHints = hints.filter(h => h);
+      localStorage.setItem('sentences', JSON.stringify(sentences));
+      localStorage.setItem('vietnameseHints', JSON.stringify(vietnameseHints));
+      currentSentenceIndex = 0;
+      document.getElementById('learning-section').classList.remove('hidden');
+      updateSentence();
+    });
+
+    // Update sentence display based on mode
+    function updateSentence() {
+      const mode = document.getElementById('mode-select').value;
+      document.getElementById('hide-words-mode').classList.add('hidden');
+      document.getElementById('translate-mode').classList.add('hidden');
+      document.getElementById('full-test-mode').classList.add('hidden');
+      document.getElementById('dictation-mode').classList.add('hidden');
+      document.getElementById('mix-mode').classList.add('hidden');
+      document.getElementById('result').textContent = '';
+      document.getElementById('translation').textContent = '';
+
+      if (mode === 'hide-words') {
+        document.getElementById('hide-words-mode').classList.remove('hidden');
+        const hideCount = document.getElementById('hide-count').value;
+        document.getElementById('current-sentence').textContent = hideWords(sentences[currentSentenceIndex], hideCount);
+        document.getElementById('answer-input').value = '';
+      } else if (mode === 'translate') {
+        document.getElementById('translate-mode').classList.remove('hidden');
+        document.getElementById('vietnamese-hint').textContent = vietnameseHints[currentSentenceIndex] || 'Không có gợi ý';
+        document.getElementById('translate-input').value = '';
+      } else if (mode === 'full-test') {
+        document.getElementById('full-test-mode').classList.remove('hidden');
+        document.getElementById('full-test-input').value = '';
+      } else if (mode === 'dictation') {
+        document.getElementById('dictation-mode').classList.remove('hidden');
+        document.getElementById('dictation-input').value = '';
+        document.getElementById('speech-rate-value').textContent = `${document.getElementById('speech-rate').value}x`;
+      } else if (mode === 'mix') {
+        document.getElementById('mix-mode').classList.remove('hidden');
+        const modes = ['hide-words', 'translate', 'dictation'];
+        currentMixMode = modes[Math.floor(Math.random() * modes.length)];
+        document.getElementById('mix-hide-words').classList.add('hidden');
+        document.getElementById('mix-translate').classList.add('hidden');
+        document.getElementById('mix-dictation').classList.add('hidden');
+        document.getElementById('mix-mode-label').textContent = `Chế độ: ${currentMixMode === 'hide-words' ? 'Che từ' : currentMixMode === 'translate' ? 'Dịch Việt → Anh' : 'Nghe và gõ'}`;
+        if (currentMixMode === 'hide-words') {
+          document.getElementById('mix-hide-words').classList.remove('hidden');
+          const hideCount = document.getElementById('mix-hide-count').value;
+          document.getElementById('mix-current-sentence').textContent = hideWords(sentences[currentSentenceIndex], hideCount);
+          document.getElementById('mix-answer-input').value = '';
+        } else if (currentMixMode === 'translate') {
+          document.getElementById('mix-translate').classList.remove('hidden');
+          document.getElementById('mix-vietnamese-hint').textContent = vietnameseHints[currentSentenceIndex] || 'Không có gợi ý';
+          document.getElementById('mix-translate-input').value = '';
+        } else if (currentMixMode === 'dictation') {
+          document.getElementById('mix-dictation').classList.remove('hidden');
+          document.getElementById('mix-dictation-input').value = '';
+          document.getElementById('mix-speech-rate-value').textContent = `${document.getElementById('mix-speech-rate').value}x`;
+        }
+      }
+    }
+
+    // Mode change
+    document.getElementById('mode-select').addEventListener('change', updateSentence);
+
+    // Update speech rate display for dictation mode
+    document.getElementById('speech-rate').addEventListener('input', () => {
+      document.getElementById('speech-rate-value').textContent = `${document.getElementById('speech-rate').value}x`;
+    });
+
+    // Update speech rate display for mix mode
+    document.getElementById('mix-speech-rate').addEventListener('input', () => {
+      document.getElementById('mix-speech-rate-value').textContent = `${document.getElementById('mix-speech-rate').value}x`;
+    });
+
+    // Check answer for hide-words mode
+    document.getElementById('check-answer').addEventListener('click', () => {
+      const answer = document.getElementById('answer-input').value.trim();
+      const original = sentences[currentSentenceIndex].trim();
+      const distance = levenshteinDistance(answer.toLowerCase(), original.toLowerCase());
+      const maxLen = Math.max(answer.length, original.length);
+      const score = Math.round((1 - distance / maxLen) * 100);
+      document.getElementById('result').textContent = score === 100 ? 'Chúc mừng! Đúng 100%!' : `Đúng ${score}%. Câu đúng: ${original}`;
+      document.getElementById('translation').textContent = score === 100 && vietnameseHints[currentSentenceIndex] ? `Bản dịch: ${vietnameseHints[currentSentenceIndex]}` : '';
+      updateMemoryScore(score);
+      updateMasteryProgress(score);
+    });
+    document.getElementById('answer-input').addEventListener('keypress', (event) => {
+      if (event.key === 'Enter') {
+        document.getElementById('check-answer').click();
+      }
+    });
+
+    // Check answer for translate mode
+    document.getElementById('check-translate').addEventListener('click', () => {
+      const answer = document.getElementById('translate-input').value.trim();
+      const original = sentences[currentSentenceIndex].trim();
+      const distance = levenshteinDistance(answer.toLowerCase(), original.toLowerCase());
+      const maxLen = Math.max(answer.length, original.length);
+      const score = Math.round((1 - distance / maxLen) * 100);
+      document.getElementById('result').textContent = score === 100 ? 'Chúc mừng! Đúng 100%!' : `Đúng ${score}%. Câu đúng: ${original}`;
+      document.getElementById('translation').textContent = score === 100 && vietnameseHints[currentSentenceIndex] ? `Bản dịch: ${vietnameseHints[currentSentenceIndex]}` : '';
+      updateMemoryScore(score);
+      updateMasteryProgress(score);
+    });
+    document.getElementById('translate-input').addEventListener('keypress', (event) => {
+      if (event.key === 'Enter') {
+        document.getElementById('check-translate').click();
+      }
+    });
+
+    // Check full test
+    document.getElementById('check-full-test').addEventListener('click', () => {
+      const answer = document.getElementById('full-test-input').value.trim();
+      const original = sentences.join(' ').trim();
+      const distance = levenshteinDistance(answer.toLowerCase(), original.toLowerCase());
+      const maxLen = Math.max(answer.length, original.length);
+      const score = Math.round((1 - distance / maxLen) * 100);
+      document.getElementById('result').textContent = score === 100 ? 'Chúc mừng! Đúng 100%!' : `Đúng ${score}%.`;
+      updateMemoryScore(score);
+      updateMasteryProgress(score);
+    });
+
+    // Dictation mode: Play audio
+    document.getElementById('play-audio').addEventListener('click', () => {
+      const text = sentences[currentSentenceIndex];
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = parseFloat(document.getElementById('speech-rate').value);
+      const voiceIndex = parseInt(document.getElementById('voice-select').value);
+      const voices = speechSynthesis.getVoices();
+      if (voices[voiceIndex]) utterance.voice = voices[voiceIndex];
+      speechSynthesis.speak(utterance);
+    });
+
+    // Check answer for dictation mode
+    document.getElementById('check-dictation').addEventListener('click', () => {
+      const answer = document.getElementById('dictation-input').value.trim();
+      const original = sentences[currentSentenceIndex].trim();
+      const distance = levenshteinDistance(answer.toLowerCase(), original.toLowerCase());
+      const maxLen = Math.max(answer.length, original.length);
+      const score = Math.round((1 - distance / maxLen) * 100);
+      document.getElementById('result').textContent = score === 100 ? 'Chúc mừng! Đúng 100%!' : `Đúng ${score}%. Câu đúng: ${original}`;
+      document.getElementById('translation').textContent = score === 100 && vietnameseHints[currentSentenceIndex] ? `Bản dịch: ${vietnameseHints[currentSentenceIndex]}` : '';
+      updateMemoryScore(score);
+      updateMasteryProgress(score);
+    });
+    document.getElementById('dictation-input').addEventListener('keypress', (event) => {
+      if (event.key === 'Enter') {
+        document.getElementById('check-dictation').click();
+      }
+    });
+
+    // Mix mode: Check answer for hide-words
+    document.getElementById('mix-check-answer').addEventListener('click', () => {
+      const answer = document.getElementById('mix-answer-input').value.trim();
+      const original = sentences[currentSentenceIndex].trim();
+      const distance = levenshteinDistance(answer.toLowerCase(), original.toLowerCase());
+      const maxLen = Math.max(answer.length, original.length);
+      const score = Math.round((1 - distance / maxLen) * 100);
+      document.getElementById('result').textContent = score === 100 ? 'Chúc mừng! Đúng 100%!' : `Đúng ${score}%. Câu đúng: ${original}`;
+      document.getElementById('translation').textContent = score === 100 && vietnameseHints[currentSentenceIndex] ? `Bản dịch: ${vietnameseHints[currentSentenceIndex]}` : '';
+      updateMemoryScore(score);
+      updateMasteryProgress(score);
+    });
+    document.getElementById('mix-answer-input').addEventListener('keypress', (event) => {
+      if (event.key === 'Enter') {
+        document.getElementById('mix-check-answer').click();
+      }
+    });
+
+    // Mix mode: Check answer for translate
+    document.getElementById('mix-check-translate').addEventListener('click', () => {
+      const answer = document.getElementById('mix-translate-input').value.trim();
+      const original = sentences[currentSentenceIndex].trim();
+      const distance = levenshteinDistance(answer.toLowerCase(), original.toLowerCase());
+      const maxLen = Math.max(answer.length, original.length);
+      const score = Math.round((1 - distance / maxLen) * 100);
+      document.getElementById('result').textContent = score === 100 ? 'Chúc mừng! Đúng 100%!' : `Đúng ${score}%. Câu đúng: ${original}`;
+      document.getElementById('translation').textContent = score === 100 && vietnameseHints[currentSentenceIndex] ? `Bản dịch: ${vietnameseHints[currentSentenceIndex]}` : '';
+      updateMemoryScore(score);
+      updateMasteryProgress(score);
+    });
+    document.getElementById('mix-translate-input').addEventListener('keypress', (event) => {
+      if (event.key === 'Enter') {
+        document.getElementById('mix-check-translate').click();
+      }
+    });
+
+    // Mix mode: Play audio
+    document.getElementById('mix-play-audio').addEventListener('click', () => {
+      const text = sentences[currentSentenceIndex];
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = parseFloat(document.getElementById('mix-speech-rate').value);
+      const voiceIndex = parseInt(document.getElementById('mix-voice-select').value);
+      const voices = speechSynthesis.getVoices();
+      if (voices[voiceIndex]) utterance.voice = voices[voiceIndex];
+      speechSynthesis.speak(utterance);
+    });
+
+    // Mix mode: Check answer for dictation
+    document.getElementById('mix-check-dictation').addEventListener('click', () => {
+      const answer = document.getElementById('mix-dictation-input').value.trim();
+      const original = sentences[currentSentenceIndex].trim();
+      const distance = levenshteinDistance(answer.toLowerCase(), original.toLowerCase());
+      const maxLen = Math.max(answer.length, original.length);
+      const score = Math.round((1 - distance / maxLen) * 100);
+      document.getElementById('result').textContent = score === 100 ? 'Chúc mừng! Đúng 100%!' : `Đúng ${score}%. Câu đúng: ${original}`;
+      document.getElementById('translation').textContent = score === 100 && vietnameseHints[currentSentenceIndex] ? `Bản dịch: ${vietnameseHints[currentSentenceIndex]}` : '';
+      updateMemoryScore(score);
+      updateMasteryProgress(score);
+    });
+    document.getElementById('mix-dictation-input').addEventListener('keypress', (event) => {
+      if (event.key === 'Enter') {
+        document.getElementById('mix-check-dictation').click();
+      }
+    });
+
+    // Navigation
+    document.getElementById('prev-sentence').addEventListener('click', () => {
+      if (currentSentenceIndex > 0) {
+        currentSentenceIndex--;
+        updateSentence();
+      }
+    });
+
+    document.getElementById('next-sentence').addEventListener('click', () => {
+      if (currentSentenceIndex < sentences.length - 1) {
+        currentSentenceIndex++;
+        updateSentence();
+      }
+    });
+
+    // Load saved data
+    if (localStorage.getItem('sentences')) {
+      sentences = JSON.parse(localStorage.getItem('sentences'));
+      vietnameseHints = JSON.parse(localStorage.getItem('vietnameseHints') || '[]');
+      document.getElementById('learning-section').classList.remove('hidden');
+      updateSentence();
+    }
+    if (localStorage.getItem('memoryScore')) {
+      updateMemoryScore(parseInt(localStorage.getItem('memoryScore')));
+    }
+    if (localStorage.getItem('masteryProgress')) {
+      masteryProgress = parseInt(localStorage.getItem('masteryProgress'));
+      correctAttempts = parseInt(localStorage.getItem('correctAttempts') || '0');
+      totalAttempts = parseInt(localStorage.getItem('totalAttempts') || '0');
+      document.getElementById('mastery-progress').textContent = `${masteryProgress}%`;
+      const circle = document.getElementById('mastery-circle');
+      const offset = 251.2 * (1 - masteryProgress / 100);
+      circle.style.strokeDashoffset = offset;
+    }
+
+    // Export data
+    document.getElementById('export-data').addEventListener('click', () => {
+      const data = { sentences, vietnameseHints, memoryScore, masteryProgress, correctAttempts, totalAttempts };
+      const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vstep-data.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Import data
+    document.getElementById('import-button').addEventListener('click', () => {
+      document.getElementById('import-data').click();
+    });
+    document.getElementById('import-data').addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const data = JSON.parse(e.target.result);
+          sentences = data.sentences;
+          vietnameseHints = data.vietnameseHints;
+          updateMemoryScore(data.memoryScore);
+          masteryProgress = data.masteryProgress || 0;
+          correctAttempts = data.correctAttempts || 0;
+          totalAttempts = data.totalAttempts || 0;
+          document.getElementById('mastery-progress').textContent = `${masteryProgress}%`;
+          const circle = document.getElementById('mastery-circle');
+          const offset = 251.2 * (1 - masteryProgress / 100);
+          circle.style.strokeDashoffset = offset;
+          localStorage.setItem('sentences', JSON.stringify(sentences));
+          localStorage.setItem('vietnameseHints', JSON.stringify(vietnameseHints));
+          localStorage.setItem('masteryProgress', masteryProgress);
+          localStorage.setItem('correctAttempts', correctAttempts);
+          localStorage.setItem('totalAttempts', totalAttempts);
+          document.getElementById('learning-section').classList.remove('hidden');
+          updateSentence();
+        };
+        reader.readAsText(file);
+      }
+    });
+
+    // Dark mode toggle
+    document.getElementById('dark-mode-toggle').addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem('darkMode', document.body.classList.contains('dark'));
+    });
+    if (localStorage.getItem('darkMode') === 'true') {
+      document.body.classList.add('dark');
+    }
+  </script>
+</body>
+</html>
